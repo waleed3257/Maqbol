@@ -1,0 +1,46 @@
+# نشر مقبول على GitHub Pages
+# يضع المفتاح من GitHub Secrets (OPENROUTER_API_KEY) داخل maqbol.py لحظة النشر فقط،
+# فلا يظهر المفتاح في المستودع، لكنه يكون موجودًا في الصفحة المنشورة.
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Put API key into maqbol.py
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "No OPENROUTER_API_KEY secret: site will run without a model"
+            exit 0
+          fi
+          sed -i "s|^test_api_key = \"\"|test_api_key = \"$OPENROUTER_API_KEY\"|" maqbol.py
+          grep -q '^test_api_key = "sk-' maqbol.py && echo "Key added"
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v5

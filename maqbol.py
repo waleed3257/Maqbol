@@ -20,9 +20,10 @@ from pathlib import Path
 project_name = "Maqbol"
 policies_file = "policies.md"
 
-# مفتاح تجريبي اختياري. اتركه فارغًا في GitHub: أي مفتاح يُنشر في مستودع عام
-# يكتشفه GitHub ويُلغيه OpenRouter تلقائيًا (هذا ما حدث مع المفتاح السابق).
-# الطريقة الصحيحة: يكتب المستخدم مفتاحه في الإعدادات، ويُحفظ في متصفحه فقط.
+# المفتاح الافتراضي: يبقى فارغًا هنا دائمًا. لا تكتب المفتاح في الكود، لأن أي مفتاح
+# في مستودع عام يكتشفه GitHub ويُلغيه OpenRouter (هذا ما حدث مع المفتاح الأول).
+# عند النشر يضع GitHub Actions المفتاح هنا من GitHub Secrets (OPENROUTER_API_KEY)،
+# انظر .github/workflows/pages.yml. وإذا كتب المستخدم مفتاحه في الإعدادات يُستخدم مفتاحه.
 test_api_key = ""
 
 if not api_key:

@@ -99,7 +99,7 @@
         </select>
       </label>
       <label class="full">مفتاح API (اختياري)
-        <input id="apiKey" type="password" placeholder="sk-or-v1-…" autocomplete="off">
+        <input id="apiKey" type="password" placeholder="اتركه فارغًا لاستخدام مفتاح الموقع" autocomplete="off">
       </label>
       <div class="full">
         <button class="save" id="saveBtn" type="button">حفظ</button>
@@ -109,7 +109,7 @@
     <p class="hint">
       احصل على مفتاح مجاني من <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>.
       يُحفظ المفتاح في متصفحك فقط ويُرسل إلى OpenRouter مباشرة، ولا يُرفع إلى GitHub.
-      بدون مفتاح يعمل مقبول في <b>وضع بدون نموذج</b> ويعرض نص السياسة كما هو.
+      إذا تركته فارغًا يُستخدم مفتاح الموقع (إن وُجد)، وإلا يعمل مقبول في <b>وضع بدون نموذج</b> ويعرض نص السياسة كما هو.
     </p>
   </details>
 
@@ -130,6 +130,7 @@
 
   let pyodide = null;
   let pythonCode = "";
+  let siteHasKey = false;   // هل وضع GitHub Actions مفتاحًا في maqbol.py عند النشر؟
 
   // ── 1) تحميل بايثون + ملف السياسات + ملف الكود ──
   async function start() {
@@ -138,6 +139,8 @@
       pyodide = await loadPyodide();
       const policies = await (await fetch("policies.md", { cache: "no-cache" })).text();
       pythonCode = await (await fetch("maqbol.py", { cache: "no-cache" })).text();
+      siteHasKey = pythonCode.includes('test_api_key = "sk-');
+      showMode();
       pyodide.FS.writeFile("policies.md", policies);   // نضع الملف داخل بايثون كأنه في Colab
       welcome.body.textContent = "مرحبًا، أنا مقبول، مساعد ذكاء اصطناعي لخدمات القبول والتسجيل. اسألني عن مواعيد التسجيل أو شروط القبول أو الرسوم وطرق السداد.";
       document.getElementById("send").disabled = false;
@@ -249,7 +252,7 @@
   function showMode() {
     let label = modelBox.options[modelBox.selectedIndex].text;
     if (providerBox.value === "Local") label = "نموذج محلي";
-    if (providerBox.value === "Hosted" && !keyBox.value) label = "بدون نموذج — أضف مفتاح API";
+    if (providerBox.value === "Hosted" && !keyBox.value && !siteHasKey) label = "بدون نموذج — أضف مفتاح API";
     document.getElementById("modeLabel").textContent = label;
   }
 
