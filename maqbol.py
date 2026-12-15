@@ -342,8 +342,10 @@ if mode == "llm":
             await asyncio.sleep(delay)
 
     else:
-        mode = "error"
-        reply = "تعذّر الوصول إلى النموذج الآن. حاول لاحقًا، أو احذف المفتاح لاستخدام وضع بدون نموذج."
+        # فشلت كل المحاولات (مثل 429: انتهى الحد اليومي للنماذج المجانية): نعرض نص السياسة كما هو
+        mode = "offline"
+        reply = documents[top_ref]["text"] + f"[{top_ref}]"
+        reply += f"\n\n(تنبيه: النموذج غير متاح الآن — خطأ {status}، فعرضنا نص السياسة كما هو.)"
 
 
 # ⑧ Code 7 — Citation Checker (Day 3 · Lab 3-4) ──────────────
