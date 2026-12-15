@@ -20,9 +20,10 @@ from pathlib import Path
 project_name = "Maqbol"
 policies_file = "policies.md"
 
-# مفتاح تجريبي: حده 5$ وينتهي خلال يوم واحد. احذفه بعد انتهاء التجربة.
-# إذا كتب المستخدم مفتاحه في الإعدادات يُستخدم مفتاحه بدل هذا.
-test_api_key = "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"
+# مفتاح تجريبي اختياري. اتركه فارغًا في GitHub: أي مفتاح يُنشر في مستودع عام
+# يكتشفه GitHub ويُلغيه OpenRouter تلقائيًا (هذا ما حدث مع المفتاح السابق).
+# الطريقة الصحيحة: يكتب المستخدم مفتاحه في الإعدادات، ويُحفظ في متصفحه فقط.
+test_api_key = ""
 
 if not api_key:
     api_key = test_api_key
@@ -308,9 +309,12 @@ if mode == "llm":
             break
 
         if status not in [408, 429, 500, 502, 503, 504]:
-            mode = "error"
-            reply = f"خطأ {status}: تحقق من مفتاح API في الإعدادات."
             print("Stop: Fix the error")
+
+            # المفتاح غير صالح (401) أو أي خطأ آخر: نعرض نص السياسة كما هو بدل رسالة الخطأ
+            mode = "offline"
+            reply = documents[top_ref]["text"] + f"[{top_ref}]"
+            reply += f"\n\n(تنبيه: مفتاح API غير صالح — خطأ {status}. أضف مفتاحك من الإعدادات لتحصل على إجابات النموذج.)"
             break
 
         if i < len(attempt_models) - 1:
