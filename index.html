@@ -247,7 +247,9 @@
   keyBox.value = localStorage.getItem("maqbol_api_key") || "";
 
   function showMode() {
-    const label = providerBox.value === "Local" ? "نموذج محلي" : modelBox.options[modelBox.selectedIndex].text;
+    let label = modelBox.options[modelBox.selectedIndex].text;
+    if (providerBox.value === "Local") label = "نموذج محلي";
+    if (providerBox.value === "Hosted" && !keyBox.value) label = "بدون نموذج — أضف مفتاح API";
     document.getElementById("modeLabel").textContent = label;
   }
 
