@@ -40,6 +40,13 @@ models_list = [
 if model not in models_list:
     model = models_list[0]
 
+# التفكير (reasoning): بعض النماذج تشترطه (Muse Ember و GLM ترفض إيقافه)،
+# وبعضها يصرف فيه كل التوكنز فتأتي الإجابة فارغة (Nemotron)، فنوقفه لها.
+reasoning_settings = {
+    "nvidia/nemotron-3.5-lightning:free": {"enabled": False}
+}
+default_reasoning = {"effort": "low"}
+
 # Day 1 · Lab 2 — Hosted & Local Endpoints
 providers = {
     "Hosted": {
@@ -57,7 +64,7 @@ providers = {
 }
 
 # Day 3 · Lab 2 — BM25
-top_k = 3
+top_k = 5          # 5 مقاطع حتى يجد السؤال المركّب (موعد + رسوم) كل أجزائه
 k1 = 1.5
 b = 0.75
 
@@ -246,7 +253,7 @@ passages = ""
 for ref, score in top_results:
     passages += f"[{ref}] {documents[ref]['heading']}: {documents[ref]['text']}\n"
 
-prompt = f"المقاطع:\n{passages}\nالسؤال: {user_message}"
+prompt = f"المقاطع:\n{passages}\nالسؤال: {user_message}\n\nتذكّر: ضع رقم المرجع مثل [P02.1] بعد كل معلومة."
 
 
 # ⑦ Code 6 — Retry, Backoff & Fallback (Day 1 · Lab 3-4) ─────
@@ -278,7 +285,7 @@ if mode == "llm":
             ],
             "temperature": 0.2,
             "max_tokens": output_tokens_limit,
-            "reasoning": {"effort": "low"}   # تفكير قصير: بدونه قد تصرف النماذج كل التوكنز في التفكير وتأتي الإجابة فارغة
+            "reasoning": reasoning_settings.get(attempt_model, default_reasoning)
         }
 
         start = time.perf_counter()
@@ -308,9 +315,16 @@ if mode == "llm":
             # Day 1 · Lab 2 — Usage
             input_tokens = data.get("usage", {}).get("prompt_tokens", 0)
             output_tokens = data.get("usage", {}).get("completion_tokens", 0)
-            break
 
-        if status not in [408, 429, 500, 502, 503, 504]:
+            if reply:
+                break
+
+            # إجابة فارغة: النموذج صرف التوكنز في التفكير، فنعاملها كفشل ونعيد المحاولة
+            status = 204
+            print("Empty Reply")
+
+        # 204 = إجابة فارغة (رمز خاص بنا)، والبقية أخطاء مؤقتة من الخادم
+        if status not in [204, 408, 429, 500, 502, 503, 504]:
             print("Stop: Fix the error")
 
             # المفتاح غير صالح (401) أو أي خطأ آخر: نعرض نص السياسة كما هو بدل رسالة الخطأ
