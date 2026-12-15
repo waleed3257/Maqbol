@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مقبول — مساعد القبول والتسجيل</title>
+<style>
+  :root {
+    --bg: #f5f6f4; --card: #ffffff; --ink: #1d2421; --muted: #66706b;
+    --line: #e2e5e1; --brand: #1f6f5c; --brand-soft: #e6f1ed; --warn: #a15c00; --warn-soft: #fdf1df;
+    --bad: #a8322d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141816; --card: #1c211f; --ink: #e8ece9; --muted: #9aa49f;
+      --line: #2c3330; --brand: #5cc2a6; --brand-soft: #1f3530; --warn: #f0b35a; --warn-soft: #3a2e1c;
+      --bad: #f08a84;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; min-height: 100vh; gap: 12px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header h1 { margin: 0; font-size: 1.35rem; }
+  header p { margin: 0; color: var(--muted); font-size: .9rem; }
+  .pill { font-size: .75rem; padding: 2px 10px; border-radius: 99px; background: var(--brand-soft); color: var(--brand); white-space: nowrap; }
+
+  details.settings { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  details.settings summary { cursor: pointer; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .grid label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
+  .grid .full { grid-column: 1 / -1; }
+  input, select, button { font: inherit; }
+  input, select {
+    padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  }
+  .hint { font-size: .8rem; color: var(--muted); margin: 8px 0 0; }
+  .hint a { color: var(--brand); }
+
+  #chat { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 88%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; word-wrap: break-word; }
+  .user { align-self: flex-start; background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+  .bot { align-self: flex-end; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .ref { font-size: .75rem; padding: 0 6px; margin: 0 2px; border-radius: 6px; background: var(--brand-soft); color: var(--brand); direction: ltr; unicode-bidi: isolate; }
+  .meta { margin-top: 6px; font-size: .75rem; color: var(--muted); white-space: normal; }
+  .meta details summary { cursor: pointer; }
+  .meta ul { margin: 4px 0; padding-inline-start: 18px; }
+  .meta pre { direction: ltr; text-align: left; white-space: pre-wrap; background: var(--bg); padding: 8px; border-radius: 8px; font-size: .75rem; max-height: 260px; overflow: auto; }
+  .check-ok { color: var(--brand); }
+  .check-bad { color: var(--bad); }
+  .note { background: var(--warn-soft); color: var(--warn); border-color: transparent; font-size: .85rem; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 99px; padding: 4px 12px; font-size: .85rem; cursor: pointer;
+  }
+  .chips button:hover { border-color: var(--brand); color: var(--brand); }
+
+  form { display: flex; gap: 8px; position: sticky; bottom: 0; padding: 10px 0; background: var(--bg); }
+  form input { flex: 1; padding: 12px 14px; border-radius: 12px; }
+  form button, .save {
+    border: 0; background: var(--brand); color: #fff; border-radius: 12px; padding: 0 18px; cursor: pointer; font-weight: 600;
+  }
+  .save { padding: 8px 14px; border-radius: 8px; }
+  form button:disabled { opacity: .5; cursor: wait; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .msg { max-width: 100%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>مقبول</h1>
+      <p>مساعد القبول والتسجيل في المدرسة الأهلية</p>
+    </div>
+    <span class="pill">مساعد ذكاء اصطناعي</span>
+  </header>
+
+  <details class="settings" id="settings">
+    <summary>الإعدادات <span id="modeLabel" class="pill"></span></summary>
+    <div class="grid">
+      <label>مزوّد النموذج
+        <select id="provider">
+          <option value="Hosted">OpenRouter (نماذج مجانية)</option>
+          <option value="Local">نموذج محلي (Ollama)</option>
+        </select>
+      </label>
+      <label>النموذج (OpenRouter)
+        <select id="model">
+          <option value="meta/muse-ember-1.1:free">Meta Muse Ember 1.1</option>
+          <option value="z-ai/glm-5.3:free">Z.ai GLM 5.3</option>
+          <option value="google/gemma-4-26b-a4b-it:free">Google Gemma 4 26B</option>
+          <option value="nvidia/nemotron-3.5-lightning:free">NVIDIA Nemotron 3.5 Lightning</option>
+        </select>
+      </label>
+      <label class="full">مفتاح API (اختياري)
+        <input id="apiKey" type="password" placeholder="اتركه فارغًا لاستخدام المفتاح التجريبي" autocomplete="off">
+      </label>
+      <div class="full">
+        <button class="save" id="saveBtn" type="button">حفظ</button>
+        <button class="save" id="clearBtn" type="button" style="background:var(--muted)">حذف المفتاح</button>
+      </div>
+    </div>
+    <p class="hint">
+      احصل على مفتاح مجاني من <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>.
+      يُحفظ المفتاح في متصفحك فقط ويُرسل إلى OpenRouter مباشرة، ولا يُرفع إلى GitHub.
+      إذا تركته فارغًا يُستخدم <b>المفتاح التجريبي</b> الموجود في <code>maqbol.py</code> (مؤقت، وينتهي خلال يوم).
+    </p>
+  </details>
+
+  <div class="chips" id="chips"></div>
+  <div id="chat" aria-live="polite"></div>
+
+  <form id="form">
+    <input id="q" placeholder="اكتب سؤالك عن القبول أو التسجيل أو الرسوم…" autocomplete="off" required>
+    <button id="send" type="submit" disabled>إرسال</button>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script>
+  // ════════════════════════════════════════════════════════════
+  // الواجهة فقط: كل المنطق في maqbol.py (يعمل داخل المتصفح عبر Pyodide)
+  // ════════════════════════════════════════════════════════════
+
+  let pyodide = null;
+  let pythonCode = "";
+
+  // ── 1) تحميل بايثون + ملف السياسات + ملف الكود ──
+  async function start() {
+    const welcome = addMessage("bot", "جاري تحميل بايثون في المتصفح… (أول مرة تأخذ ثوانٍ)");
+    try {
+      pyodide = await loadPyodide();
+      const policies = await (await fetch("policies.md", { cache: "no-cache" })).text();
+      pythonCode = await (await fetch("maqbol.py", { cache: "no-cache" })).text();
+      pyodide.FS.writeFile("policies.md", policies);   // نضع الملف داخل بايثون كأنه في Colab
+      welcome.body.textContent = "مرحبًا، أنا مقبول، مساعد ذكاء اصطناعي لخدمات القبول والتسجيل. اسألني عن مواعيد التسجيل أو شروط القبول أو الرسوم وطرق السداد.";
+      document.getElementById("send").disabled = false;
+    } catch (e) {
+      welcome.body.textContent = "تعذّر التحميل. شغّل الصفحة عبر خادم: python3 -m http.server 8000 ثم افتح http://localhost:8000";
+      welcome.box.classList.add("note");
+    }
+  }
+
+  // ── 2) إرسال سؤال: نضع المتغيرات في بايثون ثم نشغّل الملف كاملًا ──
+  async function ask(question) {
+    if (!pyodide) return;
+    addMessage("user", question);
+    const msg = addMessage("bot", "…");
+    document.getElementById("send").disabled = true;
+
+    const log = [];
+    pyodide.setStdout({ batched: (line) => log.push(line) });   // نجمع print من بايثون
+
+    try {
+      pyodide.globals.set("user_message", question);
+      pyodide.globals.set("provider", localStorage.getItem("maqbol_provider") || "Hosted");
+      pyodide.globals.set("api_key", localStorage.getItem("maqbol_api_key") || "");
+      pyodide.globals.set("model", localStorage.getItem("maqbol_model") || "meta/muse-ember-1.1:free");
+
+      await pyodide.runPythonAsync(pythonCode);
+
+      const result = JSON.parse(pyodide.globals.get("result_json"));
+      showText(msg.body, result.reply);
+      if (result.mode === "error") msg.box.classList.add("note");
+      addDetails(msg.box, result, log);
+    } catch (e) {
+      msg.body.textContent = "حدث خطأ في الكود: " + e.message;
+      msg.box.classList.add("note");
+    }
+    document.getElementById("send").disabled = false;
+    msg.box.scrollIntoView({ behavior: "smooth", block: "end" });
+  }
+
+  // ── 3) العرض ──
+  function addMessage(role, text) {
+    const box = document.createElement("div");
+    box.className = "msg " + role;
+    const body = document.createElement("div");
+    showText(body, text);
+    box.append(body);
+    document.getElementById("chat").append(box);
+    box.scrollIntoView({ behavior: "smooth", block: "end" });
+    return { box, body };
+  }
+
+  // يعرض النص ويلوّن أرقام المراجع [P02.1] (نستخدم textContent لا innerHTML حتى لا يُحقن كود)
+  function showText(el, text) {
+    el.textContent = "";
+    for (const part of text.split(/(\[P\d{2}\.\d+\])/)) {
+      const span = document.createElement("span");
+      if (part.startsWith("[P")) span.className = "ref";
+      span.textContent = part.startsWith("[P") ? part.slice(1, -1) : part;
+      el.append(span);
+    }
+  }
+
+  function addDetails(box, r, log) {
+    const meta = document.createElement("div");
+    meta.className = "meta";
+
+    let line = "";
+    if (r.mode === "llm") line = `النموذج: ${r.model_used} · ${r.latency} ث · توكنز: ${r.input_tokens} دخل / ${r.output_tokens} خرج`;
+    if (r.mode === "offline") line = "وضع بدون نموذج — نص السياسة كما هو";
+    if (r.mode === "abstain") line = `امتناع: أعلى درجة ${r.top_score} أقل من الحد ${r.threshold}`;
+    meta.append(line);
+
+    if (r.citation_decision) {
+      const c = document.createElement("div");
+      c.className = r.citation_decision === "Accepted" ? "check-ok" : "check-bad";
+      c.textContent = "تحقق المراجع: " + r.citation_decision + " — " +
+        Object.entries(r.checks).map(([k, v]) => k + (v ? " ✓" : " ✗")).join("  ");
+      meta.append(c);
+    }
+
+    const sources = document.createElement("details");
+    sources.innerHTML = "<summary>المقاطع المسترجعة (BM25)</summary>";
+    const ul = document.createElement("ul");
+    for (const p of r.top_results) {
+      const li = document.createElement("li");
+      li.textContent = `[${p.ref}] ${p.heading} — درجة ${p.score}`;
+      ul.append(li);
+    }
+    sources.append(ul);
+
+    const code = document.createElement("details");
+    code.innerHTML = "<summary>سجل الكود الحي (print من maqbol.py)</summary>";
+    const pre = document.createElement("pre");
+    pre.textContent = log.join("\n");
+    code.append(pre);
+
+    meta.append(sources, code);
+    box.append(meta);
+  }
+
+  // ── 4) الإعدادات والأزرار ──
+  const providerBox = document.getElementById("provider");
+  const keyBox = document.getElementById("apiKey");
+  const modelBox = document.getElementById("model");
+  providerBox.value = localStorage.getItem("maqbol_provider") || "Hosted";
+  modelBox.value = localStorage.getItem("maqbol_model") || "meta/muse-ember-1.1:free";
+  keyBox.value = localStorage.getItem("maqbol_api_key") || "";
+
+  function showMode() {
+    const label = providerBox.value === "Local" ? "نموذج محلي" : modelBox.options[modelBox.selectedIndex].text;
+    document.getElementById("modeLabel").textContent = label;
+  }
+
+  document.getElementById("saveBtn").onclick = () => {
+    localStorage.setItem("maqbol_provider", providerBox.value);
+    localStorage.setItem("maqbol_model", modelBox.value);
+    localStorage.setItem("maqbol_api_key", keyBox.value.trim());
+    showMode();
+    document.getElementById("settings").open = false;
+  };
+  document.getElementById("clearBtn").onclick = () => {
+    localStorage.removeItem("maqbol_api_key");
+    keyBox.value = "";
+    showMode();
+  };
+
+  document.getElementById("form").onsubmit = (e) => {
+    e.preventDefault();
+    const q = document.getElementById("q").value.trim();
+    document.getElementById("q").value = "";
+    if (q) ask(q);
+  };
+
+  const suggestions = ["من أنت؟", "متى يبدأ التسجيل؟", "متى آخر موعد للتسجيل؟", "ما المستندات المطلوبة؟",
+                       "كم الرسوم الدراسية؟", "كيف أدفع الرسوم؟", "كيف أسترد المبلغ؟"];
+  for (const s of suggestions) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = s;
+    b.onclick = () => ask(s);
+    document.getElementById("chips").append(b);
+  }
+
+  showMode();
+  start();
+</script>
+</body>
+</html>
