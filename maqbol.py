@@ -31,21 +31,18 @@ if not api_key:
 
 # النماذج المجانية المتاحة في قائمة الاختيار
 models_list = [
+    "nvidia/nemotron-3.5-lightning:free",    # الافتراضي: الأسرع
     "meta/muse-ember-1.1:free",
     "z-ai/glm-5.3:free",
-    "google/gemma-4-26b-a4b-it:free",
-    "nvidia/nemotron-3.5-lightning:free"
+    "google/gemma-4-26b-a4b-it:free"
 ]
 
 if model not in models_list:
     model = models_list[0]
 
-# التفكير (reasoning): بعض النماذج تشترطه (Muse Ember و GLM ترفض إيقافه)،
-# وبعضها يصرف فيه كل التوكنز فتأتي الإجابة فارغة (Nemotron)، فنوقفه لها.
-reasoning_settings = {
-    "nvidia/nemotron-3.5-lightning:free": {"enabled": False}
-}
-default_reasoning = {"effort": "low"}
+# التفكير (reasoning) ملغى لتسريع الرد، فالإجابة من نص جاهز ولا تحتاج تحليلًا.
+# لكن هذين النموذجين يشترطانه ويرفضان إلغاءه (خطأ 400)، فنعطيهما أقل قدر: effort low
+reasoning_required = ["meta/muse-ember-1.1:free", "z-ai/glm-5.3:free"]
 
 # Day 1 · Lab 2 — Hosted & Local Endpoints
 providers = {
@@ -285,7 +282,7 @@ if mode == "llm":
             ],
             "temperature": 0.2,
             "max_tokens": output_tokens_limit,
-            "reasoning": reasoning_settings.get(attempt_model, default_reasoning)
+            "reasoning": {"effort": "low"} if attempt_model in reasoning_required else {"enabled": False}
         }
 
         start = time.perf_counter()
