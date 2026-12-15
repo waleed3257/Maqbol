@@ -208,7 +208,12 @@ for ref, doc in zip(documents, tokens):
 results.sort(key=lambda x: x[1], reverse=True)
 top_results = results[:top_k]
 
+# نرسل للنموذج المقاطع المرتبطة فعلًا فقط (درجتها لا تقل عن الحد)،
+# وإلا لخّص النموذج مقاطع لم يُسأل عنها فطالت الإجابة
+relevant_results = [(ref, score) for ref, score in top_results if score >= threshold]
+
 print("Top K:", [(ref, round(score, 2)) for ref, score in top_results])
+print("Sent to Model:", [ref for ref, score in relevant_results])
 
 
 # ⑤ Code 4 — Abstention Rule (Day 3 · Lab 3-4) ───────────────
@@ -243,14 +248,15 @@ rules = f"""أنت "مقبول"، مساعد ذكاء اصطناعي لخدما�
 2. ضع رقم المرجع بين قوسين مربعين بعد كل معلومة، مثل [P02.1].
 3. إذا لم تجد الإجابة (أو جزءًا منها) في المقاطع فقل حرفيًا: "{not_found}"
 4. إذا كان السؤال خارج القبول والتسجيل والرسوم فقل حرفيًا: "{scope_rule}"
-5. أجب بلغة السؤال، باختصار وفي جملتين أو ثلاث."""
+5. أجب عن السؤال المطروح فقط، في جملة أو جملتين، بلا مقدمة ولا قائمة نقاط، ولا تذكر معلومات لم يُسأل عنها.
+6. أجب بلغة السؤال."""
 
 passages = ""
 
-for ref, score in top_results:
+for ref, score in relevant_results:
     passages += f"[{ref}] {documents[ref]['heading']}: {documents[ref]['text']}\n"
 
-prompt = f"المقاطع:\n{passages}\nالسؤال: {user_message}\n\nتذكّر: ضع رقم المرجع مثل [P02.1] بعد كل معلومة."
+prompt = f"المقاطع:\n{passages}\nالسؤال: {user_message}\n\nتذكّر: أجب باختصار عمّا سُئلت عنه فقط، وضع رقم المرجع مثل [P02.1] بعد كل معلومة."
 
 
 # ⑦ Code 6 — Retry, Backoff & Fallback (Day 1 · Lab 3-4) ─────
@@ -344,7 +350,7 @@ if mode == "llm":
 citations = re.findall(r"\[(P\d{2}\.\d+)\]", reply)
 
 all_refs = [s["ref"] for s in chunks]
-given_refs = [ref for ref, score in top_results]
+given_refs = [ref for ref, score in relevant_results]
 active_refs = list(documents)
 
 checks = {}
